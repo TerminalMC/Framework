@@ -1,0 +1,29 @@
+tasks.register("reversion") {
+    group = "mod"
+    description = "Opens a pop-up to perform a version-bump commit."
+
+    doLast {
+        final File rootDir = rootProject.getProjectDir()
+        final File thisDir = buildscript.sourceFile.getParentFile()
+        final File scriptFile = new File(thisDir, "reversion.java")
+
+        if (!scriptFile.isFile()) {
+            throw new Exception("Could not find script file: ${scriptFile.getPath()}")
+        }
+        final String relativeScriptPath = rootDir.toPath().relativize(scriptFile.toPath())
+        println("Executing Java file: ${relativeScriptPath}")
+
+        Process process = new ProcessBuilder()
+                .directory(rootProject.getProjectDir())
+                .command(["java", relativeScriptPath])
+                .start()
+        process.consumeProcessOutput(System.out, System.err)
+
+        int result = process.waitFor()
+        if (result == 0) {
+            println("Process completed successfully")
+        } else {
+            throw new Exception("Process completed exceptionally")
+        }
+    }
+}

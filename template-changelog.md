@@ -5,6 +5,21 @@ from the template.
 
 If not deleted manually, this file will be deleted when running the `rebrandProject` Gradle task.
 
+## 26
+
+- Removed version in `gradle.propertes`; version is now determined from `CHANGELOG.md`.
+- Added task to partially automate release versioning.
+- Updated dependencies.
+
+Affected files:
+
+- `buildSrc/src/main/groovy/**`
+- `gradle/scripts/**`
+- `neoforge/build.gradle`
+- `build.gradle`
+- `CHANGELOG.md`
+- `gradle.properties`
+
 ## 25
 
 - Added supported for automatically determining release type

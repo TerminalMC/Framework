@@ -1,6 +1,6 @@
 # Changelog
 
-This project uses the versioning scheme `<major>.<minecraft>.<minor>[-<alpha|beta>.<build>]`,
+This project uses the versioning scheme `<major>.<minecraft>.<minor>[-<pre>.<build>]`,
 according to the following rules:
 
 - `major` is incremented on backwards-incompatible API changes, or major feature changes under the
@@ -9,9 +9,9 @@ according to the following rules:
   `1` for Minecraft `v1.0.0` and incremented by `1` for each release version thereafter.
 - `minor` is initialized to `0` on the first release for any Minecraft version, is reset to `0` when
   `major` is incremented, and is incremented by `1` on any other change.
-- `-<alpha|beta>.build` is used to indicate that a version should be considered less stable and less
-  well-tested than normal. `build` is initialized to `1`, is reset when changing from `alpha` to
-  `beta`, and is incremented by `1` on each release.
+- `-<pre>.build` is used to indicate that a version should be considered less stable and less
+  well-tested than normal. Valid values for `pre` are `alpha`, `beta`, `pre` and `rc`. `build` is
+  reset to `1` when starting or changing `pre`, and is incremented by `1` on each release.
 
 Unreleased changes should be listed in the "Unreleased" changelog entry. Immediately prior to a
 release, the "Unreleased" header should be replaced with the release version and the release date

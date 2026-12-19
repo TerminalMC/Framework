@@ -10,14 +10,14 @@ class EnvUtil {
     }
 
     /**
-     @return {@code true} if the environment variable is set.
+     * @return {@code true} if the environment variable is set.
      */
     boolean has(String variableName) {
         return !safe(variableName).isBlank()
     }
 
     /**
-     @return the value of the environment variable if it is set, an empty string otherwise.
+     * @return the value of the environment variable if it is set, an empty string otherwise.
      */
     String safe(String variableName) {
         return providers.environmentVariable(variableName).getOrElse("")

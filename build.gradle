@@ -4,8 +4,6 @@ import util.PropUtil
 import util.StaticUtil
 
 import java.nio.charset.StandardCharsets
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 
 plugins {
     id("net.fabricmc.fabric-loom") version("${loom_version}") apply(false)
@@ -20,16 +18,21 @@ subprojects { Project $subproject ->
     final PropUtil $prop = new PropUtil(project)
 
     // append Minecraft version extension
-    String $mod_version = "${mod_version}+${minecraft_version}"
+    final StaticUtil.VersionChangelist $versionChangelist = StaticUtil.getVersionChangelist(
+            rootProject.file("CHANGELOG.md")
+    )
+    final String $shortVersion = $versionChangelist.version()
+    String $versionBuilder = "${$shortVersion}+${minecraft_version}"
     // append dependency version extension, if configured
     if ($prop.has("dep_ext_${name}")) {
         final $data = $prop.get("dep_ext_${name}").split(":")
         final $depAbbrev = $data[0]
         // strip meta from dependency version
         final $depVer = $prop.get($data[1]).split("\\+")[0]
-        $mod_version = "${$mod_version}+${$depAbbrev}${$depVer}"
+        $versionBuilder = "${$versionBuilder}+${$depAbbrev}${$depVer}"
     }
-    $subproject.version = $mod_version
+    final String $longVersion = $versionBuilder
+    $subproject.version = $longVersion
     $subproject.group = mod_group
 
     // configure license headers
@@ -42,7 +45,7 @@ subprojects { Project $subproject ->
         properties {
             project_name = mod_name
             owner_name = mod_owner
-            year = LocalDate.now().getYear().toString()
+            year = StaticUtil.getUtcYearNow()
         }
         // apply attribution license headers, if configured
         if (att_license_mods != "") {
@@ -64,31 +67,21 @@ subprojects { Project $subproject ->
     apply(plugin: "org.ajoberstar.grgit.service")
 
     afterEvaluate {
-        final StaticUtil.Changelog $changelog = StaticUtil.versionChangelog(
-                rootProject.file("CHANGELOG.md"),
-                mod_version
-        )
-        final String $date = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
 
         publishMods {
 
             // common configuration
             file = jar.archiveFile
-            version = $mod_version
+            version = $longVersion
             type = {
-                if (mod_version_type == "AUTO") {
-                    if (mod_version.matches("\\d+\\.\\d+\\.\\d+"))
-                        ReleaseType.STABLE
-                    else if (mod_version.matches("\\d+\\.\\d+\\.\\d+-alpha\\.\\d+"))
-                        ReleaseType.ALPHA
-                    else
-                        ReleaseType.BETA
-                } else {
-                    //noinspection GroovyAssignabilityCheck
-                    ReleaseType.valueOf(mod_version_type)
-                }
+                if ($shortVersion.matches("\\d+\\.\\d+\\.\\d+"))
+                    ReleaseType.STABLE
+                else if ($shortVersion.matches("\\d+\\.\\d+\\.\\d+-alpha\\.\\d+"))
+                    ReleaseType.ALPHA
+                else
+                    ReleaseType.BETA
             }()
-            displayName = "v${$mod_version}-${StaticUtil.capsLoader($subproject.name)}"
+            displayName = "v${$longVersion}-${StaticUtil.capsLoader($subproject.name)}"
             modLoaders.addAll($prop.safeList("mod_loaders_${$subproject.name}"))
             maxRetries = 5
             dryRun = !$env.has("GITHUB_TOKEN")
@@ -99,13 +92,13 @@ subprojects { Project $subproject ->
             //noinspection GroovyAssignabilityCheck
             github {
                 final String $urlHeader = URLEncoder.encode(
-                        "${mod_version}-${$date}".replaceAll("\\.", ""),
+                        "${$longVersion}-${$versionChangelist.date()}".replaceAll("\\.", ""),
                         StandardCharsets.UTF_8
                 )
                 accessToken = $env.safe("GITHUB_TOKEN")
                 repository = $prop.safe("mod_github_repo")
                 commitish = grgitService.service.get().grgit.branch.current().name
-                tagName = "v${$mod_version}-${$subproject.name}"
+                tagName = "v${$longVersion}-${$subproject.name}"
                 changelog = "[Changelog](./CHANGELOG.md#${$urlHeader})"
                 if (build_sources_jar == "true")
                     additionalFiles.from(provider { sourcesJar.archiveFile })
@@ -119,7 +112,7 @@ subprojects { Project $subproject ->
                 accessToken = $env.safe("MODRINTH_TOKEN")
                 projectId = $prop.safe("mod_modrinth_id")
                 minecraftVersions.addAll($prop.safeList("mc_versions_${$subproject.name}"))
-                changelog = $changelog.changelist
+                changelog = $versionChangelist.changelist()
                 $prop.safeList("${$subproject.name}_deps").each { $dep ->
                     try {
                         final String[] $depData = $prop.list("d_${$subproject.name}_${$dep}")
@@ -168,7 +161,7 @@ subprojects { Project $subproject ->
                 })
                 client = $cfEnvs.contains("client")
                 server = $cfEnvs.contains("server")
-                changelog = $changelog.changelist
+                changelog = $versionChangelist.changelist()
                 $prop.safeList("${$subproject.name}_deps").each { $dep ->
                     try {
                         final $depData = $prop.list("d_${$subproject.name}_${$dep}")
@@ -207,7 +200,7 @@ subprojects { Project $subproject ->
                 return $hasReleaseProps && ($task["dryRun"].get() || $env.has("GITHUB_TOKEN"))
             }
             doFirst {
-                StaticUtil.validateChangelogDate($changelog.date)
+                StaticUtil.validateChangelogDate($versionChangelist.date())
             }
         }
         tasks.named("publishModrinth") { Task $task ->
@@ -215,7 +208,7 @@ subprojects { Project $subproject ->
                 return $hasReleaseProps && ($task["dryRun"].get() || $env.has("MODRINTH_TOKEN"))
             }
             doFirst {
-                StaticUtil.validateChangelogDate($changelog.date)
+                StaticUtil.validateChangelogDate($versionChangelist.date())
             }
         }
         tasks.named("publishCurseforge") { Task $task ->
@@ -226,7 +219,7 @@ subprojects { Project $subproject ->
                         && $prop.safeList("mc_versions_${$subproject.name}").any { !it.contains("-") }
             }
             doFirst {
-                StaticUtil.validateChangelogDate($changelog.date)
+                StaticUtil.validateChangelogDate($versionChangelist.date())
             }
         }
     }
@@ -237,6 +230,11 @@ file(".").eachFile {
     if (it.isFile() && it.name.endsWith(".gradle")
             && it.name != "build.gradle"
             && it.name != "settings.gradle") {
-        apply(from: it.name)
+        apply(from: it.getPath())
+    }
+}
+file("./gradle/scripts").eachFile {
+    if (it.isFile() && it.name.endsWith(".gradle")) {
+        apply(from: it.getPath())
     }
 }

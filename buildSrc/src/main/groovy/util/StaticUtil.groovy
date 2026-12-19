@@ -8,7 +8,7 @@ import java.util.regex.Pattern
 
 class StaticUtil {
     /**
-     Converts a lowercase mod loader name into its formal version.
+     * Converts a lowercase mod loader name into its formal version.
      */
     static String capsLoader(String loader) {
         return switch (loader) {
@@ -20,12 +20,20 @@ class StaticUtil {
         }
     }
 
+    static String getUtcDateNow() {
+        return LocalDate.now(ZoneId.of("UTC")).format(DateTimeFormatter.ISO_LOCAL_DATE)
+    }
+
+    static String getUtcYearNow() {
+        return LocalDate.now(ZoneId.of("UTC")).getYear().toString()
+    }
+
     /**
-    Throws {@link IllegalArgumentException} if the specified date does not represent the current
-     date in ISO-8601 form (YYYY-mm-dd).
+     * Throws {@link IllegalArgumentException} if the specified date does not represent the current
+     * date in ISO-8601 form (YYYY-mm-dd).
      */
     static void validateChangelogDate(String date) throws IllegalArgumentException {
-        final String currentDate = LocalDate.now(ZoneId.of("UTC")).format(DateTimeFormatter.ISO_LOCAL_DATE)
+        final String currentDate = getUtcDateNow()
         if (date != currentDate) {
             throw new IllegalArgumentException(String.format(
                     "Changelog date '%s' does not match current date '%s'",
@@ -36,9 +44,9 @@ class StaticUtil {
     }
 
     /**
-     @returns the latest changelog from the file, verified to match the version.
+     * @returns the latest changelog from the file, verified to match the version.
      */
-    static Changelog versionChangelog(File file, String version) {
+    static VersionChangelist getVersionChangelist(File file) {
         final Iterator<String> lines = file.readLines().iterator()
 
         while (lines.hasNext()) {
@@ -51,21 +59,21 @@ class StaticUtil {
             }
         }
 
-        final Pattern pattern = Pattern.compile("## ((?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)(?:-(?:alpha|beta)\\.(?:0|[1-9]\\d*))?) \\[(\\d{4}-\\d{2}-\\d{2})]")
+        final Pattern pattern = Pattern.compile("## ((?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)(?:-(?:alpha|beta|pre|rc)\\.(?:0|[1-9]\\d*))?) \\[(\\d{4}-\\d{2}-\\d{2})]")
         while (lines.hasNext()) {
             String line = lines.next()
             if (line.startsWith("##")) {
                 final Matcher matcher = pattern.matcher(line)
                 if (!matcher.matches()) {
-                    throw new IllegalArgumentException("Second H2 in changelog must be a version and date of the form '<major>.<minecraft>.<minor>[-<alpha|beta>.<build>] \\[yyyy-MM-dd\\]'")
+                    throw new IllegalArgumentException("Second H2 in changelog must be a version and date of the form '<major>.<minecraft>.<minor>[-<pre>.<build>] \\[yyyy-MM-dd\\]'")
                 }
 
-                if (matcher.group(1) != version) {
-                    throw new IllegalArgumentException(String.format(
-                        "Changelog version '%s' does not match build version '%s'",
-                        matcher.group(1),
-                        version
-                    ))
+                final String version = matcher.group(1)
+                final String date = matcher.group(2)
+                final String today = getUtcDateNow()
+
+                if (date != today) {
+                    return new VersionChangelist("${version}-dev", date, "")
                 }
 
                 final List<String> changelist = new ArrayList()
@@ -78,20 +86,12 @@ class StaticUtil {
                     }
                 }
 
-                return new Changelog(String.join("\n", changelist), matcher.group(2))
+                return new VersionChangelist(version, date, String.join("\n", changelist))
             }
         }
 
-        throw new IllegalArgumentException("Changelog must contain H2 with 'Unreleased' followed by H2 with version and date")
+        throw new IllegalArgumentException("Changelog must contain H2 'Unreleased' followed by H2 with version and date")
     }
 
-    static class Changelog {
-        final String changelist
-        final String date
-
-        Changelog(String changelist, String date) {
-            this.changelist = changelist
-            this.date = date
-        }
-    }
+    static record VersionChangelist(String version, String date, String changelist) {}
 }

@@ -13,28 +13,28 @@ class PropUtil {
     }
 
     /**
-     @return {@code true} if the property is set.
+     * @return {@code true} if the property is set.
      */
     boolean has(String propertyName) {
         return project.hasProperty(propertyName) && !get(propertyName).toString().isBlank()
     }
 
     /**
-     @return the value of the property.
+     * @return the value of the property.
      */
     String get(String propertyName) {
         return project.property(propertyName)
     }
 
     /**
-     @return the value of the property if it exists, an empty string otherwise.
+     * @return the value of the property if it exists, an empty string otherwise.
      */
     String safe(String propertyName) {
         return has(propertyName) ? get(propertyName) : ""
     }
 
     /**
-     @return the value of the property, CSV-split.
+     * @return the value of the property, CSV-split.
      */
     String[] list(String propertyName) {
         return get(propertyName).toString().split(",")
@@ -43,16 +43,17 @@ class PropUtil {
     }
 
     /**
-     @return the value of the property CSV-split if it is set, an empty array otherwise.
+     * @return the value of the property CSV-split if it is set, an empty array otherwise.
      */
     String[] safeList(String propertyName) {
         return has(propertyName) ? list(propertyName) : []
     }
 
     /**
-     Applies configured dependencies for a subproject.
-     @param subprojectName the subproject name.
-     @param selector the dependency configuration selector.
+     * Applies configured dependencies for a subproject.
+     *
+     * @param subprojectName the subproject name.
+     * @param selector the dependency configuration selector.
      */
     void applyDependencies(
             String subprojectName,

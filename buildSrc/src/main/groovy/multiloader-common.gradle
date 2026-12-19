@@ -1,3 +1,9 @@
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.regex.Matcher
+import java.util.regex.Pattern
+
 plugins {
     id("java-library")
     id("maven-publish")
@@ -127,7 +133,7 @@ if (build_sources_jar == "true") {
 processResources {
     final LinkedHashMap<String, String> $expandProps = [
             // Mod
-            "mod_version"                : mod_version,
+            "mod_version"                : getVersion(rootProject.file("CHANGELOG.md")),
             "mod_group"                  : mod_group,
             "mod_id"                     : mod_id,
             "mod_name"                   : mod_name,
@@ -265,28 +271,28 @@ static asTomlList(String $csvString) {
 }
 
 /**
- @return {@code true} if the property is set.
+ * @return {@code true} if the property is set.
  */
 boolean has(String $propertyName) {
     return project.hasProperty($propertyName) && !get($propertyName).toString().isBlank()
 }
 
 /**
- @return the value of the property.
+ * @return the value of the property.
  */
 String get(String $propertyName) {
     return project.property($propertyName)
 }
 
 /**
- @return the value of the property if it exists, an empty string otherwise.
+ * @return the value of the property if it exists, an empty string otherwise.
  */
 String safe(String $propertyName) {
     return has($propertyName) ? get($propertyName) : ""
 }
 
 /**
- @return the value of the property, CSV-split.
+ * @return the value of the property, CSV-split.
  */
 String[] list(String $propertyName) {
     return get($propertyName).toString().split(",")
@@ -295,8 +301,49 @@ String[] list(String $propertyName) {
 }
 
 /**
- @return the value of the property CSV-split if it is set, an empty array otherwise.
+ * @return the value of the property CSV-split if it is set, an empty array otherwise.
  */
 String[] safeList(String $propertyName) {
     return has($propertyName) ? list($propertyName) : []
+}
+
+/**
+ * @return the latest release version according to the specified changelog file, suffixed with
+ * {@code -dev} if the version date is not the current date.
+ */
+static String getVersion(File changelogFile) {
+    final Iterator<String> lines = changelogFile.readLines().iterator()
+
+    while (lines.hasNext()) {
+        final String line = lines.next()
+        if (line.startsWith("##")) {
+            if (line != "## Unreleased") {
+                throw new IllegalArgumentException("First H2 in changelog must be 'Unreleased'")
+            }
+            break
+        }
+    }
+
+    final Pattern pattern = Pattern.compile("## ((?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)(?:-(?:alpha|beta|pre|rc)\\.(?:0|[1-9]\\d*))?) \\[(\\d{4}-\\d{2}-\\d{2})]")
+    while (lines.hasNext()) {
+        String line = lines.next()
+        if (line.startsWith("##")) {
+            final Matcher matcher = pattern.matcher(line)
+            if (!matcher.matches()) {
+                throw new IllegalArgumentException("Second H2 in changelog must be a version and date of the form '<major>.<minecraft>.<minor>[-<pre>.<build>] \\[yyyy-MM-dd\\]'")
+            }
+
+            final String version = matcher.group(1)
+            final String date = matcher.group(2)
+            final String today = LocalDate.now(ZoneId.of("UTC")).format(DateTimeFormatter.ISO_LOCAL_DATE)
+
+            if (date == today) {
+                return version
+            } else {
+                return version + "-dev"
+            }
+        }
+    }
+
+    throw new IllegalArgumentException("Changelog must contain H2 'Unreleased' followed by H2 with version and date")
 }
