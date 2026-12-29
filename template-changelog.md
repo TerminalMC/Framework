@@ -5,6 +5,16 @@ from the template.
 
 If not deleted manually, this file will be deleted when running the `rebrandProject` Gradle task.
 
+## 27
+
+- Added support for newline-split plural properties
+
+Affected files:
+
+- `buildSrc/src/main/groovy/util/PropUtil.groovy`
+- `buildSrc/src/main/groovy/multiloader-common.gradle`
+- `gradle.properties`
+
 ## 26
 
 - Removed version in `gradle.propertes`; version is now determined from `CHANGELOG.md`.

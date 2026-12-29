@@ -16,14 +16,15 @@ class PropUtil {
      * @return {@code true} if the property is set.
      */
     boolean has(String propertyName) {
-        return project.hasProperty(propertyName) && !get(propertyName).toString().isBlank()
+        return project.hasProperty(propertyName) && !get(propertyName).isBlank()
     }
 
     /**
      * @return the value of the property.
      */
     String get(String propertyName) {
-        return project.property(propertyName)
+        final Object value = project.property(propertyName)
+        return value != null ? value.toString() : ""
     }
 
     /**
@@ -34,16 +35,15 @@ class PropUtil {
     }
 
     /**
-     * @return the value of the property, CSV-split.
+     * @return the value of the property, split on newline (if present) or comma (otherwise).
      */
     String[] list(String propertyName) {
-        return get(propertyName).toString().split(",")
-                .findAll { !it.isBlank() }
-                .collect { it.strip() }
+        return split(get(propertyName))
     }
 
     /**
-     * @return the value of the property CSV-split if it is set, an empty array otherwise.
+     * @return the value of the property split on newline (if present) or comma (otherwise) if it is
+     * set, an empty list otherwise.
      */
     String[] safeList(String propertyName) {
         return has(propertyName) ? list(propertyName) : []
@@ -81,5 +81,26 @@ class PropUtil {
                 throw e
             }
         }
+    }
+
+    /**
+     * Splits a comma or newline separated list into its component strings.
+     *
+     * If a newline character is present, split will be done on said character. Otherwise, split
+     * will be done on the comma character. Each component string will be automatically stripped,
+     * and blank component strings will be removed.
+     *
+     * When specifying a newline-separated list in `gradle.properties` the newline character must be
+     * included literally, as the use of `\` to continue the property value on the next line cannot
+     * be detected. Use `\n` in-line or `\n\` at the end of each line to split correctly.
+     */
+    static String[] split(String... input) {
+        final List<String> all = []
+        for (String str : input) {
+            all.addAll(str.split(str.contains("\n") ? "\n" : ",")
+                    .findAll { !it.isBlank() }
+                    .collect { it.strip() })
+        }
+        return all
     }
 }
