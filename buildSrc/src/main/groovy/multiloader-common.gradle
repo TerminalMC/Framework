@@ -14,7 +14,7 @@ plugins {
 repositories {
     mavenLocal()
     mavenCentral()
-
+    
     exclusiveContent {
         forRepository {
             //noinspection ForeignDelegate
@@ -27,31 +27,32 @@ repositories {
             includeGroup("org.parchmentmc.data")
         }
     }
-
+    
     maven {
         name = "Modrinth"
         url = uri("https://api.modrinth.com/maven")
     }
-
+    
     maven {
         name = "CurseForge"
         url = uri("https://cursemaven.com")
     }
-
+    
     // add property-defined repos
     safeList("dep_repos").each { String $repo ->
         try {
             final String[] $repoData = get("dep_repo_${$repo}").split(":")
             final String $repoUrl = $repoData[0]
             final String $repoFilter = $repoData.length > 1 ? $repoData[1] : "-"
-
+            
             if ($repoFilter == "-") {
                 // unfiltered
                 maven {
                     name = $repo
                     url = uri("https://${$repoUrl}")
                 }
-            } else {
+            }
+            else {
                 // filtered
                 exclusiveContent {
                     forRepository {
@@ -81,14 +82,18 @@ base {
 // configure Java build
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(java_version)
-    if (build_sources_jar == "true") withSourcesJar()
-    if (build_javadoc_jar == "true") withJavadocJar()
+    if (build_sources_jar == "true")
+        withSourcesJar()
+    if (build_javadoc_jar == "true")
+        withJavadocJar()
 }
 
 // declare capabilities on the outgoing configurations
 final List<String> $capabilityVariants = ["apiElements", "runtimeElements"]
-if (build_sources_jar == "true") $capabilityVariants.add("sourcesElements")
-if (build_javadoc_jar == "true") $capabilityVariants.add("javadocElements")
+if (build_sources_jar == "true")
+    $capabilityVariants.add("sourcesElements")
+if (build_javadoc_jar == "true")
+    $capabilityVariants.add("javadocElements")
 $capabilityVariants.each { String $variant ->
     configurations.named($variant).configure {
         outgoing {
@@ -103,9 +108,10 @@ jar {
     from(rootProject.file("LICENSE.txt")) {
         rename { "LICENSE_${mod_id}.txt" }
     }
-
+    
     manifest {
-        attributes([
+        attributes(
+            [
                 "Specification-Title"     : mod_name,
                 "Specification-Vendor"    : mod_owner,
                 "Specification-Version"   : project.jar.archiveVersion,
@@ -116,7 +122,8 @@ jar {
                 "Timestamp"               : System.currentTimeMillis(),
                 "Built-On-Java"           : "${System.getProperty('java.vm.version')} (${System.getProperty('java.vm.vendor')})",
                 "Built-On-Minecraft"      : minecraft_version
-        ])
+            ]
+        )
     }
 }
 
@@ -131,55 +138,57 @@ if (build_sources_jar == "true") {
 
 // process Gradle property expansion for metadata files
 processResources {
+    //@formatter:off
     final LinkedHashMap<String, String> $expandProps = [
-            // Mod
-            "mod_version"                   : getVersion(rootProject.file("CHANGELOG.md")),
-            "mod_group"                     : mod_group,
-            "mod_id"                        : mod_id,
-            "mod_name"                      : mod_name,
-            "mod_description_fabric"        : mod_description.replace("\n", "\\n"),
-            "mod_description_neoforge"      : mod_description,
-            "mod_icon"                      : "assets/${mod_id}/icon.png",
-            "mod_owner"                     : mod_owner,
-            "mod_authors_list"              : asJsonList(mod_authors),
-            "mod_authors_string"            : asReadableList(mod_authors),
-            "mod_contributors_list"         : asJsonList(mod_contributors, mod_translators, mod_credits),
-            "mod_contributors_string"       : asTomlList(mod_contributors, mod_translators, mod_credits),
-            "mod_license"                   : mod_license,
-            // Links
-            "homepage_url"                  : homepage_url,
-            "sources_url"                   : sources_url,
-            "issues_url"                    : issues_url,
-            "contact_url"                   : contact_url,
-            // Java
-            "java_version"                  : java_version,
-            "java_versions_fabric_list"     : asJsonList(java_versions_fabric),
-            "java_versions_neoforge"        : java_versions_neoforge,
-            // Minecraft
-            "minecraft_versions_fabric_list": asJsonList(minecraft_versions_fabric),
-            "minecraft_versions_neoforge"   : minecraft_versions_neoforge,
-            // Mixin
-            "mixin_version_min"             : mixin_version_min,
-            "mixinextras_version_min"       : mixinextras_version_min,
-            // Fabric
-            "fabric_loader_versions_list"   : asJsonList(fabric_loader_versions),
-            "fabric_api_versions_list"      : asJsonList(fabric_api_versions),
-            "fabric_environment"            : fabric_environment,
-            "fabric_entrypoints_main"       : asJsonListPrefixed("${mod_group}.${mod_id}.", fabric_entrypoints_main),
-            "fabric_entrypoints_client"     : asJsonListPrefixed("${mod_group}.${mod_id}.", fabric_entrypoints_client),
-            "fabric_entrypoints_server"     : asJsonListPrefixed("${mod_group}.${mod_id}.", fabric_entrypoints_server),
-            "fabric_entrypoints_modmenu"    : asJsonListPrefixed("${mod_group}.${mod_id}.", fabric_entrypoints_modmenu),
-            // NeoForge
-            "neoforge_versions"             : neoforge_versions,
-            // Dependencies:
-            "fabric_depends"                : "",
-            "fabric_recommends"             : "",
-            "fabric_suggests"               : "",
-            "fabric_conflicts"              : "",
-            "fabric_breaks"                 : "",
-            "neoforge_all_deps"             : ""
+        // Mod
+        "mod_version"                   : getVersion(rootProject.file("CHANGELOG.md")),
+        "mod_group"                     : mod_group,
+        "mod_id"                        : mod_id,
+        "mod_name"                      : mod_name,
+        "mod_description_fabric"        : mod_description.replace("\n", "\\n"),
+        "mod_description_neoforge"      : mod_description,
+        "mod_icon"                      : "assets/${mod_id}/icon.png",
+        "mod_owner"                     : mod_owner,
+        "mod_authors_list"              : asJsonList(mod_authors),
+        "mod_authors_string"            : asReadableList(mod_authors),
+        "mod_contributors_list"         : asJsonList(mod_contributors, mod_translators, mod_credits),
+        "mod_contributors_string"       : asTomlList(mod_contributors, mod_translators, mod_credits),
+        "mod_license"                   : mod_license,
+        // Links
+        "homepage_url"                  : homepage_url,
+        "sources_url"                   : sources_url,
+        "issues_url"                    : issues_url,
+        "contact_url"                   : contact_url,
+        // Java
+        "java_version"                  : java_version,
+        "java_versions_fabric_list"     : asJsonList(java_versions_fabric),
+        "java_versions_neoforge"        : java_versions_neoforge,
+        // Minecraft
+        "minecraft_versions_fabric_list": asJsonList(minecraft_versions_fabric),
+        "minecraft_versions_neoforge"   : minecraft_versions_neoforge,
+        // Mixin
+        "mixin_version_min"             : mixin_version_min,
+        "mixinextras_version_min"       : mixinextras_version_min,
+        // Fabric
+        "fabric_loader_versions_list"   : asJsonList(fabric_loader_versions),
+        "fabric_api_versions_list"      : asJsonList(fabric_api_versions),
+        "fabric_environment"            : fabric_environment,
+        "fabric_entrypoints_main"       : asJsonListPrefixed("${mod_group}.${mod_id}.", fabric_entrypoints_main),
+        "fabric_entrypoints_client"     : asJsonListPrefixed("${mod_group}.${mod_id}.", fabric_entrypoints_client),
+        "fabric_entrypoints_server"     : asJsonListPrefixed("${mod_group}.${mod_id}.", fabric_entrypoints_server),
+        "fabric_entrypoints_modmenu"    : asJsonListPrefixed("${mod_group}.${mod_id}.", fabric_entrypoints_modmenu),
+        // NeoForge
+        "neoforge_versions"             : neoforge_versions,
+        // Dependencies:
+        "fabric_depends"                : "",
+        "fabric_recommends"             : "",
+        "fabric_suggests"               : "",
+        "fabric_conflicts"              : "",
+        "fabric_breaks"                 : "",
+        "neoforge_all_deps"             : ""
     ]
-
+    //@formatter:on
+    
     // add Fabric-specific property expansions
     safeList("fabric_deps").each { $dep ->
         try {
@@ -201,7 +210,7 @@ processResources {
     if (!$expandProps["fabric_depends"].isBlank()) {
         $expandProps["fabric_depends"] = "${$expandProps["fabric_depends"]},".toString()
     }
-
+    
     // add NeoForge-specific property expansions
     safeList("neoforge_deps").each { String $dep ->
         try {
@@ -209,11 +218,11 @@ processResources {
             if ($depData.length > 1 && $depData[1] != "-") {
                 final String[] $loaderData = $depData[1].split(":")
                 $expandProps["neoforge_all_deps"] = $expandProps["neoforge_all_deps"] +
-                        "[[dependencies.${mod_id}]]\n" +
-                        "modId=\"${$loaderData[1]}\"\n" +
-                        "type=\"${$loaderData[0]}\"\n" +
-                        "versionRange=\"${project.property("vr_neoforge_${$dep}")}\"\n" +
-                        "side=\"BOTH\"\n\n"
+                                                    "[[dependencies.${mod_id}]]\n" +
+                                                    "modId=\"${$loaderData[1]}\"\n" +
+                                                    "type=\"${$loaderData[0]}\"\n" +
+                                                    "versionRange=\"${project.property("vr_neoforge_${$dep}")}\"\n" +
+                                                    "side=\"BOTH\"\n\n"
             }
         } catch (Exception $e) {
             logger.error("Error processing NeoForge dependency metadata for '${$dep}'. Check dependency property format.")
@@ -221,7 +230,7 @@ processResources {
         }
     }
     logger.trace("NeoForge metadata 'neoforge_all_deps': ${$expandProps["neoforge_all_deps"]}")
-
+    
     // apply expansion to metadata files
     filesMatching(["pack.mcmeta", "*.mod.json", "*.mixins.json", "META-INF/*.toml"]) {
         expand($expandProps)
@@ -253,9 +262,11 @@ publishing {
 static String[] split(String... $input) {
     final List<String> all = []
     for (String $str : $input) {
-        all.addAll($str.split($str.contains("\n") ? "\n" : ",")
+        all.addAll(
+            $str.split($str.contains("\n") ? "\n" : ",")
                 .findAll { !it.isBlank() }
-                .collect { it.strip() })
+                .collect { it.strip() }
+        )
     }
     return all
 }
@@ -315,8 +326,8 @@ String safe(String $propertyName) {
  */
 String[] list(String $propertyName) {
     return get($propertyName).toString().split(",")
-            .findAll { !it.isBlank() }
-            .collect { it.strip() }
+                             .findAll { !it.isBlank() }
+                             .collect { it.strip() }
 }
 
 /**
@@ -332,7 +343,7 @@ String[] safeList(String $propertyName) {
  */
 static String getVersion(File changelogFile) {
     final Iterator<String> lines = changelogFile.readLines().iterator()
-
+    
     while (lines.hasNext()) {
         final String line = lines.next()
         if (line.startsWith("##")) {
@@ -342,27 +353,34 @@ static String getVersion(File changelogFile) {
             break
         }
     }
-
-    final Pattern pattern = Pattern.compile("## ((?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)(?:-(?:alpha|beta|pre|rc)\\.(?:0|[1-9]\\d*))?) \\[(\\d{4}-\\d{2}-\\d{2})]")
+    
+    final Pattern pattern = Pattern.compile(
+        "## ((?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)(?:-(?:alpha|beta|pre|rc)\\.(?:0|[1-9]\\d*))?) \\[(\\d{4}-\\d{2}-\\d{2})]"
+    )
     while (lines.hasNext()) {
         String line = lines.next()
         if (line.startsWith("##")) {
             final Matcher matcher = pattern.matcher(line)
             if (!matcher.matches()) {
-                throw new IllegalArgumentException("Second H2 in changelog must be a version and date of the form '<major>.<minecraft>.<minor>[-<pre>.<build>] \\[yyyy-MM-dd\\]'")
+                throw new IllegalArgumentException(
+                    "Second H2 in changelog must be a version and date of the form '<major>.<minecraft>.<minor>[-<pre>.<build>] \\[yyyy-MM-dd\\]'"
+                )
             }
-
+            
             final String version = matcher.group(1)
             final String date = matcher.group(2)
             final String today = LocalDate.now(ZoneId.of("UTC")).format(DateTimeFormatter.ISO_LOCAL_DATE)
-
+            
             if (date == today) {
                 return version
-            } else {
+            }
+            else {
                 return version + "-dev"
             }
         }
     }
-
-    throw new IllegalArgumentException("Changelog must contain H2 'Unreleased' followed by H2 with version and date")
+    
+    throw new IllegalArgumentException(
+        "Changelog must contain H2 'Unreleased' followed by H2 with version and date"
+    )
 }

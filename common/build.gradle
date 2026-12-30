@@ -9,20 +9,20 @@ plugins {
 dependencies {
     // Minecraft
     minecraft("com.mojang:minecraft:${minecraft_version}")
-
+    
     // ASM
     compileOnly("org.ow2.asm:asm:${asm_version}")
     compileOnly("org.ow2.asm:asm-analysis:${asm_version}")
     compileOnly("org.ow2.asm:asm-commons:${asm_version}")
     compileOnly("org.ow2.asm:asm-tree:${asm_version}")
     compileOnly("org.ow2.asm:asm-util:${asm_version}")
-
+    
     // Mixin
     compileOnly("net.fabricmc:sponge-mixin:${mixin_version}")
-
+    
     // MixinExtras
     compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:${mixinextras_version}"))
-
+    
     // apply property-defined dependencies
     final $selector = (String $type, $dep) -> {
         switch ($type) {

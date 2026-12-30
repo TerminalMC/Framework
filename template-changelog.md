@@ -8,11 +8,16 @@ If not deleted manually, this file will be deleted when running the `rebrandProj
 ## 27
 
 - Added support for newline-split plural properties
+- Updated .editorconfig
 
 Affected files:
 
-- `buildSrc/src/main/groovy/util/PropUtil.groovy`
-- `buildSrc/src/main/groovy/multiloader-common.gradle`
+- `buildSrc/src/main/groovy/**`
+- `common/build.gradle`
+- `fabric/build.gradle`
+- `gradle/scripts/**`
+- `neoforge/build.gradle`
+- `.editorconfig`
 - `gradle.properties`
 
 ## 26

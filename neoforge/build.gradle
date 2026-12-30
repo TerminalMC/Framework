@@ -11,7 +11,7 @@ dependencies {
     if (mixinextras_jij_neoforge == "true") {
         implementation(jarJar("io.github.llamalad7:mixinextras-neoforge:${mixinextras_version}"))
     }
-
+    
     // apply property-defined dependencies
     final selector = (String $type, $dep) -> {
         switch ($type) {

@@ -25,43 +25,46 @@ import java.util.regex.Pattern;
  * <b>Note:</b> this file is designed to be executed from the project root directory.
  */
 class Reversion {
-
+    
     public static void main(String[] args) throws Exception {
         try {
             File changelogFile = new File("CHANGELOG.md");
             if (!changelogFile.isFile()) {
-                throw new IllegalArgumentException("Could not find changelog file: " + changelogFile.getAbsolutePath());
+                throw new IllegalArgumentException("Could not find changelog file: "
+                                                   + changelogFile.getAbsolutePath());
             }
             System.out.println("Preparing reversion on file: " + changelogFile.getAbsolutePath());
             Path changelogPath = changelogFile.toPath().toAbsolutePath();
-
+            
             String lastVersion = "";
             int lastMajor = 0;
             int lastMc = 1;
             int lastMinor = 0;
             String lastPre = "none";
             int lastBuild = 1;
-
+            
             //
             // Read changelog to get the last version
             //
             List<String> lines = Files.readAllLines(changelogPath);
             Iterator<String> iterator = lines.iterator();
             int lineNumber = 0;
-
+            
             while (iterator.hasNext()) {
                 String line = iterator.next();
                 if (line.startsWith("##")) {
                     if (!line.equals("## Unreleased")) {
-                        throw new IllegalArgumentException("First H2 in changelog must be 'Unreleased'");
+                        throw new IllegalArgumentException(
+                            "First H2 in changelog must be 'Unreleased'");
                     }
                     break;
                 }
                 lineNumber++;
             }
             int unreleasedLineNumber = lineNumber;
-
-            Pattern pattern = Pattern.compile("## ((0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-(alpha|beta|pre|rc)\\.(0|[1-9]\\d*))?) \\[\\d{4}-\\d{2}-\\d{2}]");
+            
+            Pattern pattern = Pattern.compile(
+                "## ((0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-(alpha|beta|pre|rc)\\.(0|[1-9]\\d*))?) \\[\\d{4}-\\d{2}-\\d{2}]");
             boolean hasSeenChangelist = false;
             while (iterator.hasNext()) {
                 String line = iterator.next();
@@ -70,12 +73,14 @@ class Reversion {
                 if (line.startsWith("##")) {
                     Matcher matcher = pattern.matcher(line);
                     if (!matcher.matches()) {
-                        throw new IllegalArgumentException("Second H2 in changelog must be a version and date of the form '<major>.<minecraft>.<minor>[-<pre>.<build>] \\[yyyy-MM-dd\\]'");
+                        throw new IllegalArgumentException(
+                            "Second H2 in changelog must be a version and date of the form '<major>.<minecraft>.<minor>[-<pre>.<build>] \\[yyyy-MM-dd\\]'");
                     }
                     if (!hasSeenChangelist) {
-                        throw new IllegalArgumentException("Changelist must be present between first and second H2 for a valid release");
+                        throw new IllegalArgumentException(
+                            "Changelist must be present between first and second H2 for a valid release");
                     }
-
+                    
                     lastVersion = matcher.group(1);
                     lastMajor = Integer.parseInt(matcher.group(2));
                     lastMc = Integer.parseInt(matcher.group(3));
@@ -87,35 +92,42 @@ class Reversion {
                     break;
                 }
             }
-
+            
             //
             // Create UI components
             //
             JSpinner majorSpinner = new JSpinner(
-                    new SpinnerNumberModel(lastMajor, 0, Integer.MAX_VALUE, 1)
+                new SpinnerNumberModel(lastMajor, 0, Integer.MAX_VALUE, 1)
             );
             JSpinner mcSpinner = new JSpinner(
-                    new SpinnerNumberModel(lastMc, 0, Integer.MAX_VALUE, 1)
+                new SpinnerNumberModel(lastMc, 0, Integer.MAX_VALUE, 1)
             );
             JSpinner minorSpinner = new JSpinner(
-                    new SpinnerNumberModel(lastMinor, 0, Integer.MAX_VALUE, 1)
+                new SpinnerNumberModel(lastMinor, 0, Integer.MAX_VALUE, 1)
             );
-            JComboBox<String> preComboBox = new JComboBox<>(
-                    new String[]{"none", "alpha", "beta", "pre", "rc"}
-            );
+            JComboBox<String> preComboBox = new JComboBox<>(new String[]{
+                "none",
+                "alpha",
+                "beta",
+                "pre",
+                "rc"
+            });
             preComboBox.setSelectedItem(lastPre);
             JSpinner buildSpinner = new JSpinner(
-                    new SpinnerNumberModel(lastBuild, 1, Integer.MAX_VALUE, 1)
+                new SpinnerNumberModel(lastBuild, 1, Integer.MAX_VALUE, 1)
             );
             JLabel lastPreview = new JLabel(lastVersion);
             JLabel currentPreview = new JLabel();
-
+            
             //
             // Set up interactions
             //
             Runnable updatePreview = () -> {
-                String version = majorSpinner.getValue() + "." + mcSpinner.getValue() + "."
-                        + minorSpinner.getValue();
+                String version = majorSpinner.getValue()
+                                 + "."
+                                 + mcSpinner.getValue()
+                                 + "."
+                                 + minorSpinner.getValue();
                 if (!"none".equals(preComboBox.getSelectedItem())) {
                     version += "-" + preComboBox.getSelectedItem();
                 }
@@ -137,7 +149,8 @@ class Reversion {
             preComboBox.addActionListener((e) -> {
                 if ("none".equals(preComboBox.getSelectedItem())) {
                     buildSpinner.setEnabled(false);
-                } else {
+                }
+                else {
                     buildSpinner.setEnabled(true);
                     buildSpinner.setValue(0);
                 }
@@ -147,7 +160,7 @@ class Reversion {
                 updatePreview.run();
             });
             preComboBox.getActionListeners()[0].actionPerformed(null);
-
+            
             //
             // Assemble UI
             //
@@ -200,7 +213,7 @@ class Reversion {
             panel.add(current);
             JButton confirmButton = new JButton("Confirm");
             panel.add(confirmButton, BorderLayout.CENTER);
-
+            
             //
             // Pack and show UI
             //
@@ -211,26 +224,36 @@ class Reversion {
             frame.setLocationRelativeTo(null);
             frame.setVisible(true);
             updatePreview.run();
-
+            
             //
             // Setup confirm callback
             //
             confirmButton.addActionListener((e) -> {
                 String version = currentPreview.getText();
-                String date = LocalDate.now(ZoneId.of("UTC")).format(DateTimeFormatter.ISO_LOCAL_DATE);
+                String date = LocalDate.now(ZoneId.of("UTC"))
+                                       .format(DateTimeFormatter.ISO_LOCAL_DATE);
                 String header = "## " + version + " [" + date + "]";
-
+                
                 lines.add(unreleasedLineNumber + 1, header);
                 lines.add(unreleasedLineNumber + 1, "");
-
+                
                 try {
                     Files.write(changelogPath, lines);
-
+                    
                     List<String[]> commands = List.of(
-                            new String[]{"git", "add", changelogPath.toString()},
-                            new String[]{"git", "commit", "-m", "\"Release " + version + "\""}
+                        new String[]{
+                            "git",
+                            "add",
+                            changelogPath.toString()
+                        },
+                        new String[]{
+                            "git",
+                            "commit",
+                            "-m",
+                            "\"Release " + version + "\""
+                        }
                     );
-
+                    
                     for (String[] command : commands) {
                         System.out.println("Executing command: " + Arrays.toString(command));
                         Process process = new ProcessBuilder().command(command).inheritIO().start();
@@ -246,7 +269,7 @@ class Reversion {
                 frame.dispose();
             });
         } catch (Throwable ex) {
-            System.err.println("Unexpected error while performing reversion:");
+            System.err.println("Unexpected error while executing Reversion#main:");
             ex.printStackTrace();
             throw ex;
         }

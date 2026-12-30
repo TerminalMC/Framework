@@ -9,18 +9,18 @@ plugins {
 dependencies {
     // Minecraft
     minecraft("com.mojang:minecraft:${minecraft_version}")
-
+    
     // Fabric Loader
     implementation("net.fabricmc:fabric-loader:${fabric_loader_version}")
-
+    
     // Fabric API
     implementation("net.fabricmc.fabric-api:fabric-api:${fabric_api_version}")
-
+    
     // MixinExtras
     if (mixinextras_jij_fabric == "true") {
         include(implementation(annotationProcessor("io.github.llamalad7:mixinextras-fabric:${mixinextras_version}")))
     }
-
+    
     // apply property-defined dependencies
     final selector = (String $type, $dep) -> {
         switch ($type) {
